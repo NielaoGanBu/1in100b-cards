@@ -1170,3 +1170,6 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 .author-note-links a:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:2px}
 .author-note-close{margin-top:16px;height:38px}
 
+
+/* perf: small packs that are scrolled out of view do not animate */
+.mini-sway.mini-off{animation:none}

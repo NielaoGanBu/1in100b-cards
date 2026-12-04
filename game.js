@@ -7086,6 +7086,7 @@ function packFrame(now){
   const idle=progress<=0&&!grip&&!motes.length&&!stage.classList.contains('opening')&&!stage.classList.contains('swapping');
   if(!idle||!pack3d.active)pack3d.active=now;
   if(idle&&now-(pack3d.drawn??0)<40){pack3d.raf=requestAnimationFrame(packFrame);return;}
+  if(mobileRender&&!idle&&now-(pack3d.drawn??0)<10){pack3d.raf=requestAnimationFrame(packFrame);return;}
   pack3d.drawn=now;
   if(pack3d.ok&&!stage.classList.contains('swapping'))drawPack3d(now);
   if(progress>0||motes.length||pack3d.mouthDirty){drawMouthLight(now);pack3d.mouthDirty=progress>0||motes.length>0;}
@@ -7158,7 +7159,7 @@ function drawMini(item,now){
 }
 // Small packs are rendered once each (a 3D render copied off the GPU every frame was what made phones hot);
 // their gentle sway is a CSS animation on the finished picture. A pack is redrawn only when it first shows or changes size.
-const miniSeen=new WeakMap(),miniWatch='IntersectionObserver' in window?new IntersectionObserver(entries=>{for(const e of entries)miniSeen.set(e.target,e.isIntersecting);kickMini();}):null;
+const miniSeen=new WeakMap(),miniWatch='IntersectionObserver' in window?new IntersectionObserver(entries=>{for(const e of entries){miniSeen.set(e.target,e.isIntersecting);e.target.classList.toggle('mini-off',!e.isIntersecting);}kickMini();}):null;
 const miniCache=new Map();
 // Let touch/click processing run before optional thumbnail work. This is independent of the chest lock.
 let miniInputUntil=0,miniInputTimer=0;
@@ -7197,7 +7198,7 @@ function unmountMiniPack(canvas){
 }
 function mountMiniPack(canvas,key,phase=0,roll=0){
   miniPack.items.add({canvas,ctx:canvas.getContext('2d'),key,phase,roll});miniWatch?.observe(canvas);
-  canvas.classList.add('mini-sway');canvas.style.setProperty('--ph',(-phase*1.7%5).toFixed(2)+'s');
+  canvas.classList.add('mini-sway');if(miniWatch)canvas.classList.add('mini-off');canvas.style.setProperty('--ph',(-phase*1.7%5).toFixed(2)+'s');
   if(!miniPack.raf)miniPack.raf=requestAnimationFrame(miniLoop);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&miniPack.items.size&&!miniPack.raf)miniPack.raf=requestAnimationFrame(miniLoop);});
@@ -11925,7 +11926,7 @@ function renderTray(){
       tray.insertBefore(slot,tray.children[i]||null);
       mountMiniPack(slot.querySelector('canvas'),key,i*1.7,i%2?.07:-.07);added=true;
     }else if(tray.children[i]!==slot){tray.insertBefore(slot,tray.children[i]||null);}
-    if(slot.style.getPropertyValue('--i')!==String(i))slot.style.setProperty('--i',i);
+    {const si=Math.min(i,10);if(slot.style.getPropertyValue('--i')!==String(si))slot.style.setProperty('--i',si);}
     const count=slot.querySelector('.tray-count'),label=packCountLabel(key),visibility=shownCount(key)?'':'hidden';
     if(count.textContent!==label)count.textContent=label;
     if(slot.style.visibility!==visibility)slot.style.visibility=visibility;
