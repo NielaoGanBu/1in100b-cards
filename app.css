@@ -1180,3 +1180,26 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 .skip-toggle.on{color:#fff;background:linear-gradient(135deg,#3b3354,#1d1830);box-shadow:0 2px 6px #0004,inset 0 0 0 1px #ffffff2a}
 .skip-toggle:active{transform:scale(.95)}
 body.fresh .skip-toggle{visibility:hidden}
+/* multi-open: up to 10 packs at once */
+.batch-row{flex:none;display:flex;justify-content:center;align-items:center;gap:8px;margin:0 0 9px}
+.batch-row[hidden]{display:none}
+.batch-row .base-batch{margin:0}
+.base-batch.multi-open{border-color:#3b3354;background:linear-gradient(135deg,#4a3f6b,#1d1830);color:#fff;box-shadow:inset 0 1px 0 #ffffff2a,0 3px 9px #1d183040}
+body.fresh .batch-row{visibility:hidden}
+.multi-sum{display:flex;flex-direction:column;gap:10px}
+.multi-head{margin:0;font-size:12px;color:#7a7066}
+.multi-counts{display:flex;flex-wrap:wrap;gap:6px 12px;font-weight:750;font-size:13px;color:#4a4050}
+.multi-count{display:inline-flex;align-items:center;gap:4px}
+.multi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.multi-tile{display:flex;flex-direction:column;gap:4px;padding:5px;border:0;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1.5px #221b2520;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.multi-tile.R{box-shadow:inset 0 0 0 1.5px #4a7ad9aa}
+.multi-tile.SR{box-shadow:inset 0 0 0 2px #8a5ad9cc}
+.multi-tile.SSR{box-shadow:inset 0 0 0 2px #d9a13acc;background:#fffaf0}
+.multi-tile.UR{box-shadow:inset 0 0 0 2.5px #d95ab8;background:#fff5fc}
+.multi-tile:active{transform:scale(.97)}
+.multi-thumb{display:block;width:100%;aspect-ratio:336/176;border-radius:6px;overflow:hidden;background:#ece5d8}
+.multi-thumb canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.multi-name{display:flex;align-items:center;gap:5px;min-width:0;font-size:12px;color:#2a2230}
+.multi-name b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:750}
+.multi-name .rarity{flex:none;transform:scale(.85);transform-origin:left center}
+.multi-done{position:sticky;bottom:0;margin-top:4px}
