@@ -8135,7 +8135,7 @@ function readUrPity(value,keys,gifted){
   return keys.some(key=>!gifts.has(key)&&loadPerson(key).tier===4)?-1:0;
 }
 function load(){
-  const fresh={keys:[],favorites:[],pending:null,draws:0,sound:true,guideSeen:false,wishHistory:[],cardWishes:{},drama:dramaState(),packs:{'base:1':BASE_START},baseLimited:true,chests:0,pity:{off:false,boost:0},pitySR:{off:false,boost:0},urPity:0,currentPack:'base:1',market:null,gifted:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{}};
+  const fresh={keys:[],favorites:[],pending:null,draws:0,sound:true,skipAnim:false,guideSeen:false,wishHistory:[],cardWishes:{},drama:dramaState(),packs:{'base:1':BASE_START},baseLimited:true,chests:0,pity:{off:false,boost:0},pitySR:{off:false,boost:0},urPity:0,currentPack:'base:1',market:null,gifted:[],pastLives:{},nameOverrides:{},freeUsed:[],giftDay:null,trophy:null,level:{lv:1,charge:0},parked:{}};
   try{
     const raw=JSON.parse(localStorage.getItem(STORE));
     if(!raw)return fresh;
@@ -8177,7 +8177,7 @@ function load(){
       }
     }
     hadArchiveSave=typeof raw==='object'&&!Array.isArray(raw);
-    return {keys,favorites,wishHistory,cardWishes,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,guideSeen:raw.guideSeen===true,drama,packs,currentPack,market,gifted,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,pity:readPity(raw.pity,.8,keys),pitySR:readPity(raw.pitySR,.5,keys),urPity};
+    return {keys,favorites,wishHistory,cardWishes,pending,draws:Number.isSafeInteger(raw.draws)&&raw.draws>=0?raw.draws:0,sound:raw.sound!==false,skipAnim:raw.skipAnim===true,guideSeen:raw.guideSeen===true,drama,packs,currentPack,market,gifted,pastLives,nameOverrides,freeUsed,giftDay,trophy,level,parked,baseLimited:true,chests:Number.isSafeInteger(raw.chests)&&raw.chests>=0?raw.chests:0,pity:readPity(raw.pity,.8,keys),pitySR:readPity(raw.pitySR,.5,keys),urPity};
   }catch{
     storageIssue=true;
     return fresh;
@@ -8186,6 +8186,8 @@ function load(){
 let save=load();
 const isNamesakeCard=key=>Object.hasOwn(save.nameOverrides,key);
 const loadCollectedPerson=key=>{const person=applyWish(loadPerson(key),save.cardWishes[key]),name=save.nameOverrides?.[key];return name?{...person,name}:person;};
+/* skip-animation switch: pack opening, card reveal and the home bookkeeping effects go straight to the result */
+function skipFx(){return save.skipAnim===true||motion.matches;}
 function storeSave(){
   try{localStorage.setItem(STORE,JSON.stringify(save));storageIssue=false;}
   catch{storageIssue=true;}
@@ -10745,7 +10747,7 @@ function renderPerson(p,source,animate=false,cue=null){
   {const owner=save.pastLives?.[personKey(p)],line=byId('pastLine');line.hidden=!owner;line.textContent=owner?owner+'的前世是：':'';}
   endCeremony();
   const batch=source==='batch',quick=batch&&p.tier<3;
-  const reveal=animate&&!quick&&!motion.matches;
+  const reveal=animate&&!quick&&!skipFx();
   const shown=tagsPerRow();
   const tags=p.tags.slice(0,shown).map(tagMarkup).join('')+(p.tags.length>shown?`<button class="ability-more" data-more-tags>查看更多<b>${p.tags.length}</b></button>`:'');
   const historical=p.historical;
@@ -11242,7 +11244,7 @@ function animateTear(){
   pouch.setAttribute('aria-busy','true');
   const from=progress;
   const started=performance.now();
-  const duration=(motion.matches?240:760)*(1-from);
+  const duration=(save.skipAnim?0:motion.matches?240:760)*(1-from);
   let sparkAt=0;
   function animate(now){
     try{
@@ -11341,8 +11343,8 @@ function finishPack(){
     try{
       if(batchOpening)showBatchCard(person);else renderPerson(person,'home',true);
     }catch(e){console.warn('Card presentation interrupted',e);recoverPackInput();}
-  },motion.matches?45:470);
-  try{burstFx(rect,best);sfx('burst',best);}catch(e){console.warn('Pack burst interrupted',e);}
+  },save.skipAnim?0:motion.matches?45:470);
+  try{if(!save.skipAnim)burstFx(rect,best);sfx('burst',best);}catch(e){console.warn('Pack burst interrupted',e);}
 }
 function clearBatchPlayback(){
   const cue=batchCue;
@@ -11579,7 +11581,7 @@ async function advanceResult(direction=-1){
   cardStage.classList.add('advancing');
   sfx(revealQueue.length?'flip':'tick');
   try{
-    if(!motion.matches&&typeof card.animate==='function'){
+    if(!skipFx()&&typeof card.animate==='function'){
       const start=getComputedStyle(card).transform;
       const exit=direction*(innerWidth+card.offsetWidth)/2;
       const slide=card.animate([
@@ -11677,6 +11679,18 @@ byId('favoriteButton').addEventListener('click',event=>{
   toggleFavorite(personKey(viewed),event.currentTarget);
   favoriteState();
 });
+function paintSkipButton(){
+  const b=byId('skipAnimButton');if(!b)return;
+  const on=save.skipAnim===true,zh=LANG==='zh';
+  b.setAttribute('aria-pressed',String(on));b.classList.toggle('on',on);
+  b.querySelector('span').textContent=zh?(on?'已跳过动画':'跳过动画'):(on?'Skipping':'Skip anim');
+  b.title=zh?(on?'点击恢复开包动画':'开包直接显示卡牌'):(on?'Tap to restore animations':'Show cards right away');
+}
+byId('skipAnimButton')?.addEventListener('click',()=>{
+  save.skipAnim=!save.skipAnim;storeSave();paintSkipButton();sfx('tick');
+});
+document.addEventListener('langchange',paintSkipButton);
+paintSkipButton();
 byId('soundButton').addEventListener('click',()=>{
   save.sound=!save.sound;storeSave();updateSound();counters();
   if(save.sound)sfx('tick');
@@ -11965,7 +11979,7 @@ tray.addEventListener('click',event=>{
   if(fromMini.canvas){fromMini.key=old;fromMini.drawnAt=null;kickMini();}
   pack3d.packKey=key;paintPackTextures();wakePack();renderPile();
   const toMini=fromMini;
-  const ok=!motion.matches&&pack3d.ok&&runPackSwap({outKey:old,inKey:key,bigCanvas:pack3d.canvas,trayCanvas,trayRect,fromMini:{...fromMini},toMini,
+  const ok=!skipFx()&&pack3d.ok&&runPackSwap({outKey:old,inKey:key,bigCanvas:pack3d.canvas,trayCanvas,trayRect,fromMini:{...fromMini},toMini,
     onStart:()=>{stage.classList.add('swapping');trayCanvas.style.visibility='hidden';},onEnd:reveal});
   if(!ok)reveal();
   }catch(e){console.warn('Pack selection interrupted',e);swap3d.finish?.();swapping=false;stage.classList.remove('swapping');trayCanvas.style.visibility='';try{syncCurrentPack();}catch{}}
@@ -12325,7 +12339,7 @@ function flushTrophyExp(){
   announceTrophyUpgrade();
   if(!dockCharges.length)return;
   const exp=dockCharges.splice(0);
-  if(motion.matches){const before=levelShown.lv;shownFromSave();renderLevel();if(levelShown.lv>before){levelFrom??=before;levelUpFx();levelUpDialog();}return;}
+  if(skipFx()){const before=levelShown.lv;shownFromSave();renderLevel();if(levelShown.lv>before){levelFrom??=before;levelUpFx();levelUpDialog();}return;}
   const now=performance.now(),src=chargeSource('dock');
   for(const item of exp){
     const units=LEVEL_CHARGE[item.tier]??0,count=Math.min(mobileRender?28:54,18+units*2),shades=EXP_SHADES[item.tier];
@@ -12374,7 +12388,7 @@ function playCharge(){
   if(!chargeQueue.length){if(levelFrom!==null&&levelDialog.hidden)levelUpDialog();return;} // a level-up skipped while opening fast is settled once the player is home
   levelFrom??=levelShown.lv;
   const settle=()=>{shownFromSave();renderLevel();checkTrophies();};
-  if(motion.matches||screen!=='home'){chargeQueue=[];settle();levelUpDialog();return;}
+  if(skipFx()||screen!=='home'){chargeQueue=[];settle();levelUpDialog();return;}
   chargeBusy=true;const epoch=++chargeEpoch;
   if(save.level.lv>levelShown.lv)blockForLevel(true); // a level-up is coming: hold the player still until its window is closed
   const T=CHARGE_T,streamAt=T.burst+T.gather+T.hold,items=[];activeChargeItems=items;let clock=0;
@@ -12618,8 +12632,8 @@ function chestLaunch(key){
   chestWithFx(flight,()=>{emit(cx,cr.y+cr.height*.4,20+tier*14,{colors:DOT_COLORS[tier],angle:-Math.PI/2,spread:1.6,speed:[60,240+tier*60],life:[.5,1.1],size:[1.2,3.2],gravity:260,drag:1.8});
   if(tier)ripples(cx,cr.y+cr.height/2,TIER_COLORS[tier],tier,30+tier*12,.6,.1);});
   if(key!==save.currentPack&&!tray.querySelector(`[data-pack="${CSS.escape(key)}"]`))renderTray(); // a new kind gets its (still empty) slot now
-  const L=motion.matches?null:chestLayer();
-  if(motion.matches){chestReleaseFlight(flight);chestLand(key,chestTarget(key),tier);chestIdle();return;}
+  const L=skipFx()?null:chestLayer();
+  if(skipFx()){chestReleaseFlight(flight);chestLand(key,chestTarget(key),tier);chestIdle();return;}
   if(L){const dpr=Math.min(2,devicePixelRatio||1),w=Math.round(innerWidth*dpr),h=Math.round(innerHeight*dpr);if(L.canvas.width!==w||L.canvas.height!==h){L.canvas.width=w;L.canvas.height=h;}L.canvas.style.filter=swapShadow(1);L.canvas.hidden=false;}
   let img=null;if(!L){img=document.createElement('img');img.className='chest-flight';img.alt='';img.src=packThumb(key);document.body.appendChild(img);}
   const n=chestFx.flights.length,mw=Math.min(170,innerWidth*.44),off=(n%3-1)*mw*.35; // packs in the air at once spread out a little

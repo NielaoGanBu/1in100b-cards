@@ -1173,3 +1173,10 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
 
 /* perf: small packs that are scrolled out of view do not animate */
 .mini-sway.mini-off{animation:none}
+/* skip-animation switch (top-right of the pack stage) */
+.skip-toggle{position:absolute;top:6px;right:2px;z-index:3;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px 0 8px;border:0;border-radius:99px;font:inherit;font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--muted,#7a7066);background:#ffffffb8;box-shadow:inset 0 0 0 1px #221b2524;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .2s,color .2s}
+.skip-toggle svg{width:12px;height:12px;flex:none}
+.skip-toggle>*{pointer-events:none}
+.skip-toggle.on{color:#fff;background:linear-gradient(135deg,#3b3354,#1d1830);box-shadow:0 2px 6px #0004,inset 0 0 0 1px #ffffff2a}
+.skip-toggle:active{transform:scale(.95)}
+body.fresh .skip-toggle{visibility:hidden}
